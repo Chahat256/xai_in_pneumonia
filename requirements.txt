@@ -1,0 +1,25 @@
+# Deep learning (PyTorch / torchvision) — chosen framework for the whole project.
+# On Apple Silicon these wheels ship MPS GPU support out of the box.
+torch>=2.2,<2.4
+torchvision>=0.17,<0.19
+
+# Data / numerics / plotting
+numpy>=1.24,<2.0
+pandas>=2.0
+matplotlib>=3.7
+scikit-learn>=1.3
+Pillow>=9.5
+opencv-python>=4.8
+
+# Explainability
+lime>=0.2.0.1
+scikit-image>=0.21   # used by LIME for segmentation
+
+# Web app
+streamlit>=1.32,<2.0
+
+# Dataset download
+kaggle>=1.6
+
+# Progress bars
+tqdm>=4.65
