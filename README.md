@@ -1,24 +1,38 @@
-# Explainable AI for Chest X-ray Classification (COVID-19 / Normal / Pneumonia)
+# Explainable AI for Chest X-ray Screening (Normal vs. Abnormal)
 
-Classify chest X-rays into **COVID-19**, **Normal**, or **Pneumonia** with a
-**DenseNet121** model, and explain every prediction visually using **Grad-CAM**
-and **LIME**. Includes a multi-tab **Streamlit** app for interactive diagnosis
-and a model-performance dashboard.
+Classify chest X-rays as **Normal** or **Abnormal** with a **DenseNet121**
+model, and explain every prediction visually using **Grad-CAM** and **LIME**.
+Includes a multi-tab **Streamlit** app for interactive screening and a
+model-performance dashboard.
 
 > ⚠️ **Academic / research demonstration only.** This is **not** a medical
 > device and must **not** be used for real diagnosis or treatment decisions.
 > Always consult a qualified radiologist or physician.
 
+### Why binary (Normal vs. Abnormal)?
+
+The underlying Kaggle data has three folders — COVID-19, Normal, and Pneumonia —
+but the COVID-vs-Pneumonia distinction does **not** generalize to
+out-of-distribution images: both present radiologically as bilateral airspace
+opacity, and the dataset's COVID and Pneumonia images come from different
+sources, so a 3-class model learns source artifacts as much as pathology. We
+therefore merge **COVID-19 + Pneumonia → "Abnormal"** and train a robust
+**Normal vs. Abnormal** screener. The on-disk three-folder layout is unchanged;
+the merge happens at label time via a `target_transform` in `config.py`.
+
 ---
 
 ## Features
 
-- **DenseNet121** (ImageNet-pretrained) with a custom 3-class head.
+- **DenseNet121** (ImageNet-pretrained) with a custom **binary** (Normal vs.
+  Abnormal) head.
+- **COVID + Pneumonia merged into "Abnormal"** at label time (via
+  `target_transform`), for robustness on out-of-distribution images.
 - **Two-phase training**: train the head with the backbone frozen, then
   fine-tune the last DenseNet blocks at a low learning rate.
 - Mild, medically-safe augmentation (horizontal flip, small rotation, slight zoom).
-- **Class weighting** to handle dataset imbalance.
-- **Grad-CAM** heatmaps (red = high relevance / likely-infected, blue = low).
+- **Class weighting** to handle the Normal/Abnormal imbalance.
+- **Grad-CAM** heatmaps (red = high relevance / likely-abnormal, blue = low).
 - **LIME** superpixel explanations (green = supports prediction, red = against).
 - **Streamlit app** with three tabs: Diagnose, Model Performance, About.
 - Runs on **GPU automatically** (CUDA → Apple MPS → CPU).
@@ -42,9 +56,9 @@ xai_in_pneumonia/
 ├── app.py               # Streamlit web app (3 tabs)
 ├── requirements.txt
 ├── README.md
-├── models/              # trained weights (densenet_gradcam.pt) — gitignored
+├── models/              # trained weights (densenet_gradcam.pt) — not committed
 ├── outputs/             # plots, metrics, summaries (JSON/PNG)
-└── data/                # train/ and test/ (gitignored)
+└── data/                # train/ and test/ (not committed; download via script)
 ```
 
 ---

@@ -10,7 +10,15 @@ import json
 import os
 import sys
 
-from config import CLASS_NAMES, DATA_DIR, OUTPUTS_DIR, TEST_DIR, TRAIN_DIR
+from config import (
+    CLASS_NAMES,
+    DATA_DIR,
+    OUTPUTS_DIR,
+    RAW_FOLDER_CLASSES,
+    TEST_DIR,
+    TRAIN_DIR,
+    remap_to_binary,
+)
 
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff")
 
@@ -24,10 +32,13 @@ def _count_images(folder: str) -> int:
 
 
 def summarize_split(split_dir: str) -> dict:
-    counts = {}
-    for cls in CLASS_NAMES:
-        counts[cls] = _count_images(os.path.join(split_dir, cls))
-    counts["total"] = sum(counts.values())
+    """Count the physical class folders and aggregate them into the binary
+    NORMAL vs ABNORMAL classes the model actually uses."""
+    counts = {cls: 0 for cls in CLASS_NAMES}
+    for raw_idx, raw_cls in enumerate(RAW_FOLDER_CLASSES):
+        n = _count_images(os.path.join(split_dir, raw_cls))
+        counts[CLASS_NAMES[remap_to_binary(raw_idx)]] += n
+    counts["total"] = sum(counts[cls] for cls in CLASS_NAMES)
     return counts
 
 

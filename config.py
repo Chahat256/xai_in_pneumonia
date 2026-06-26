@@ -42,10 +42,28 @@ for _d in (MODELS_DIR, OUTPUTS_DIR, DATA_DIR):
 # --------------------------------------------------------------------------- #
 # Classes & image settings
 # --------------------------------------------------------------------------- #
-# Fixed, alphabetical ordering. torchvision.datasets.ImageFolder also sorts
-# class folders alphabetically, so this matches the training label indices.
-CLASS_NAMES: List[str] = ["COVID19", "NORMAL", "PNEUMONIA"]
+# On-disk folder layout. torchvision.datasets.ImageFolder sorts these
+# alphabetically, so COVID19->0, NORMAL->1, PNEUMONIA->2 are the *raw* indices.
+RAW_FOLDER_CLASSES: List[str] = ["COVID19", "NORMAL", "PNEUMONIA"]
+
+# We train a BINARY model: NORMAL vs ABNORMAL (COVID + Pneumonia merged).
+# The 3-way COVID-vs-pneumonia split is unreliable on out-of-distribution
+# images (both present as bilateral airspace opacity), so normal-vs-abnormal
+# screening is far more robust. CLASS_NAMES below are the *model* outputs.
+CLASS_NAMES: List[str] = ["NORMAL", "ABNORMAL"]
 NUM_CLASSES = len(CLASS_NAMES)
+
+_NORMAL_RAW_IDX = RAW_FOLDER_CLASSES.index("NORMAL")  # == 1
+
+
+def remap_to_binary(folder_idx: int) -> int:
+    """Map an ImageFolder index (COVID19/NORMAL/PNEUMONIA) to a binary label.
+
+    NORMAL -> 0 (CLASS_NAMES[0]); COVID19 & PNEUMONIA -> 1 (ABNORMAL).
+    Pass this as ``target_transform`` to datasets.ImageFolder so train/eval/app
+    all share the exact same label semantics.
+    """
+    return 0 if folder_idx == _NORMAL_RAW_IDX else 1
 
 IMG_SIZE = 224
 IMAGENET_MEAN = [0.485, 0.456, 0.406]

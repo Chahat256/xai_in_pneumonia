@@ -34,7 +34,12 @@ from explainability import describe_region, generate_gradcam, generate_lime
 st.set_page_config(page_title="XAI Chest X-ray", page_icon="🫁", layout="wide")
 
 # Friendly labels for display.
-PRETTY = {"COVID19": "COVID-19", "NORMAL": "Normal", "PNEUMONIA": "Pneumonia"}
+PRETTY = {
+    "COVID19": "COVID-19",
+    "NORMAL": "Normal",
+    "PNEUMONIA": "Pneumonia",
+    "ABNORMAL": "Abnormal (COVID / Pneumonia)",
+}
 
 
 # --------------------------------------------------------------------------- #

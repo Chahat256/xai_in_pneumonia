@@ -33,9 +33,11 @@ from config import (
     DEVICE,
     MODEL_PATH,
     OUTPUTS_DIR,
+    RAW_FOLDER_CLASSES,
     TEST_DIR,
     build_eval_transforms,
     load_trained_model,
+    remap_to_binary,
 )
 
 CM_PATH = os.path.join(OUTPUTS_DIR, "confusion_matrix.png")
@@ -78,8 +80,14 @@ def main() -> int:
         return 1
 
     print(f"[eval] Device: {DEVICE}")
-    test_ds = datasets.ImageFolder(TEST_DIR, transform=build_eval_transforms())
-    classes = test_ds.classes
+    test_ds = datasets.ImageFolder(
+        TEST_DIR, transform=build_eval_transforms(),
+        target_transform=remap_to_binary,
+    )
+    if test_ds.classes != RAW_FOLDER_CLASSES:
+        print(f"[eval] WARNING: ImageFolder classes {test_ds.classes} "
+              f"!= {RAW_FOLDER_CLASSES}; binary remap assumes that order.")
+    classes = CLASS_NAMES  # binary model outputs: NORMAL vs ABNORMAL
     loader = DataLoader(test_ds, batch_size=32, shuffle=False, num_workers=2)
 
     model = load_trained_model()

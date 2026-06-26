@@ -35,11 +35,14 @@ from config import (
     CLASS_NAMES,
     DEVICE,
     MODEL_PATH,
+    NUM_CLASSES,
     OUTPUTS_DIR,
+    RAW_FOLDER_CLASSES,
     TRAIN_DIR,
     build_eval_transforms,
     build_model,
     build_train_transforms,
+    remap_to_binary,
 )
 
 HISTORY_PATH = os.path.join(OUTPUTS_DIR, "training_history.json")
@@ -58,12 +61,16 @@ def build_loaders(batch_size: int, val_frac: float, num_workers: int, seed: int)
             f"No training data at {TRAIN_DIR}. Run `python download_dataset.py` first."
         )
 
-    full_train = datasets.ImageFolder(TRAIN_DIR, transform=build_train_transforms())
+    full_train = datasets.ImageFolder(
+        TRAIN_DIR, transform=build_train_transforms(),
+        target_transform=remap_to_binary,
+    )
 
-    # Sanity check that folder order matches our fixed CLASS_NAMES.
-    if full_train.classes != CLASS_NAMES:
+    # Sanity check that folder order matches the raw layout we remap from.
+    if full_train.classes != RAW_FOLDER_CLASSES:
         print(f"[train] WARNING: ImageFolder classes {full_train.classes} "
-              f"!= config.CLASS_NAMES {CLASS_NAMES}. Using ImageFolder order.")
+              f"!= config.RAW_FOLDER_CLASSES {RAW_FOLDER_CLASSES}. "
+              f"Binary remap assumes the latter order.")
 
     n_total = len(full_train)
     n_val = int(n_total * val_frac)
@@ -73,7 +80,10 @@ def build_loaders(batch_size: int, val_frac: float, num_workers: int, seed: int)
 
     # Validation must use deterministic (non-augmenting) transforms. random_split
     # shares the underlying dataset, so wrap val indices with eval transforms.
-    val_base = datasets.ImageFolder(TRAIN_DIR, transform=build_eval_transforms())
+    val_base = datasets.ImageFolder(
+        TRAIN_DIR, transform=build_eval_transforms(),
+        target_transform=remap_to_binary,
+    )
     val_ds.dataset = val_base
 
     train_loader = DataLoader(
@@ -86,17 +96,17 @@ def build_loaders(batch_size: int, val_frac: float, num_workers: int, seed: int)
     )
 
     # Class weights from the FULL training set targets (handles imbalance).
-    targets = [full_train.targets[i] for i in train_ds.indices]
+    # .targets holds raw folder indices, so remap to binary before counting.
+    targets = [remap_to_binary(full_train.targets[i]) for i in train_ds.indices]
     counts = Counter(targets)
     print(f"[train] Train class counts: "
-          f"{ {full_train.classes[k]: counts.get(k, 0) for k in range(len(full_train.classes))} }")
+          f"{ {CLASS_NAMES[k]: counts.get(k, 0) for k in range(NUM_CLASSES)} }")
     total = sum(counts.values())
-    n_classes = len(full_train.classes)
     weights = torch.tensor(
-        [total / (n_classes * max(counts.get(c, 1), 1)) for c in range(n_classes)],
+        [total / (NUM_CLASSES * max(counts.get(c, 1), 1)) for c in range(NUM_CLASSES)],
         dtype=torch.float32,
     )
-    return train_loader, val_loader, weights, full_train.classes
+    return train_loader, val_loader, weights, CLASS_NAMES
 
 
 # --------------------------------------------------------------------------- #
