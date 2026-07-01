@@ -1,0 +1,17 @@
+{
+  "classes": [
+    "NORMAL",
+    "ABNORMAL"
+  ],
+  "train": {
+    "NORMAL": 1266,
+    "ABNORMAL": 3878,
+    "total": 5144
+  },
+  "test": {
+    "NORMAL": 317,
+    "ABNORMAL": 971,
+    "total": 1288
+  },
+  "total_images": 6432
+}
